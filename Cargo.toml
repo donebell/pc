@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-sense = { path = "../sense" }
+sense = { git = "https://github.com/donebell/sense", rev = "3f3f0daa7c3d0389b929ad0b25a78bfa8628e359" }
 
 [[bin]]
 name = "analyze"

@@ -12,4 +12,3 @@ dependencies = [
 [[package]]
 name = "sense"
 version = "0.1.0"
-source = "git+https://github.com/donebell/sense?rev=e55cf5c11e200577ff095e0fa07c7d9020f5d762#e55cf5c11e200577ff095e0fa07c7d9020f5d762"

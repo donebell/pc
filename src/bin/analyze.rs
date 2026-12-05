@@ -8,7 +8,7 @@ fn main() -> io::Result<()> {
 fn analyze(mut input: impl Read, mut output: impl Write) -> io::Result<()> {
     writeln!(
         output,
-        "end_sample,time_ms,power,background,start_threshold,hold_threshold,ready,tone_on,cooking_pulses,reminder_pulses,event"
+        "end_sample,time_ms,power,background,start_threshold,hold_threshold,ready,tone_on,cooking_pulses,reminder_pulses,zero,event"
     )?;
     let mut detector = sense::Detector::new();
     let mut buffer = [0_u8; 1024];
@@ -28,7 +28,7 @@ fn analyze(mut input: impl Read, mut output: impl Write) -> io::Result<()> {
                 if let Some(f) = detector.push(sample) {
                     writeln!(
                         output,
-                        "{},{},{},{},{},{},{},{},{},{},{}",
+                        "{},{},{},{},{},{},{},{},{},{},{},{}",
                         f.end_sample,
                         u64::from(f.end_sample) * 1000 / u64::from(sense::SAMPLE_RATE),
                         f.power,
@@ -39,6 +39,7 @@ fn analyze(mut input: impl Read, mut output: impl Write) -> io::Result<()> {
                         u8::from(f.tone_on),
                         f.cooking_pulses,
                         f.reminder_pulses,
+                        f.zero,
                         match f.event {
                             Some(sense::Event::Cooking) => "cooking",
                             Some(sense::Event::Reminder) => "reminder",
@@ -79,6 +80,24 @@ mod tests {
         assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
     }
 
+    #[test]
+    fn csv_exposes_calibrated_zero() {
+        let pcm: Vec<u8> = (0..sense::SAMPLE_RATE / 2)
+            .flat_map(|_| (300_i16 * 64).to_le_bytes())
+            .collect();
+        let mut output = Vec::new();
+        analyze(&pcm[..], &mut output).unwrap();
+        let csv = String::from_utf8(output).unwrap();
+        let header: Vec<_> = csv.lines().next().unwrap().split(',').collect();
+        let zero_column = header.iter().position(|&name| name == "zero").unwrap();
+        for line in csv.lines().skip(1) {
+            let fields: Vec<_> = line.split(',').collect();
+            assert_eq!(fields.len(), header.len());
+            assert_eq!(fields[zero_column], "300");
+            assert_eq!(fields[2], "0");
+        }
+    }
+
     fn recording(wav: &[u8], expected: &str, expected_ms: &str) {
         assert_eq!(&wav[..4], b"RIFF");
         assert_eq!(&wav[8..12], b"WAVE");
@@ -112,7 +131,7 @@ mod tests {
         assert_eq!(events.len(), 1);
         let fields: Vec<_> = events[0].split(',').collect();
         assert_eq!(fields[1], expected_ms);
-        assert_eq!(fields[10], expected);
+        assert_eq!(fields[11], expected);
     }
 
     #[test]

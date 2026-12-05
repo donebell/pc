@@ -30,6 +30,8 @@ cargo build --release --locked
 ffmpeg -v error -i recordings/beep0.m4a -ac 1 -ar 8000 -f s16le - | target/release/analyze > result.csv
 ```
 
+CSVの`zero`列は、背景パワーと同時に校正・追従した入力0点（10-bit相当の単位）。
+
 `scripts/compare_windows.py`は検出方式を比較したオフライン実験用で、実運用の検出器ではない。
 
 ```sh
@@ -42,9 +44,11 @@ python3 scripts/compare_windows.py
 
 ## 関連リポジトリ
 
-- [sense](https://github.com/donebell/sense): 共通の検出ライブラリ（Gitコミット固定）
+- [sense](https://github.com/donebell/sense): 共通の検出ライブラリ
 - [firmware](https://github.com/donebell/firmware): CH32V003実機検証用
 
+現在は0点校正の同時開発のため、`sense`を隣接する`../sense`から参照する。
+公開時は変更を含むGitコミットへ再固定する。Git固定へ戻した後も、
 共通ライブラリを同時に開発するときは、コミットしないローカル設定で差し替えられる。
 
 ```sh
